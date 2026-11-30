@@ -1,0 +1,143 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{color}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\urlstyle{rm}
+
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+\title{Training-Free Label Ranking with Tabular Foundation Models}
+\titlerunning{Training-Free Label Ranking}
+
+\author{Goran Ore\v{s}ki}
+\authorrunning{G. Ore\v{s}ki}
+\institute{Department of Informatics, Juraj Dobrila University of Pula, Pula, Croatia\\
+\email{goreski@unipu.hr}}
+
+\maketitle
+
+\begin{abstract}
+\todo{Draft.} Label ranking predicts, for each instance, a ranking of a fixed set of labels, and its methods have been
+refined for more than fifteen years on a standard benchmark. We show that a tabular foundation model, TabPFN, used
+without any training or tuning as the base learner of the two classic reductions, pairwise comparison and label-wise
+regression, matches or improves on the best published results. In comparisons with the published methods under their
+own protocol, including label ranking forests, boosting and recent tree ensembles, it achieves the best average rank,
+both with complete rankings and with incomplete training rankings. Its advantage over gradient boosting in the same
+reductions grows as supervision becomes sparser. We also find that its pairwise probabilities have the lowest Brier
+score, that pooling or completing incomplete rankings helps only where pairs are sparse, and that fine-tuning adds
+nothing to in-context learning. Code and a corrected table of published results are available.
+
+\keywords{Label ranking \and Tabular foundation models \and In-context learning \and Preference learning}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+\todo{Label ranking as a task \cite{vembu2010label,hullermeier2008label}; the standard benchmark and its methods
+\cite{cheng2009decision,cheng2010label,zhou2018random,dery2020boostlr,rodrigo2024ensembles}.}
+
+\todo{Tabular foundation models and in-context learning \cite{hollmann2025accurate}; none has been applied to label
+ranking.}
+
+\todo{Contributions: (1) TabPFN as a training-free label ranker; (2) best average rank against the published methods,
+with complete and incomplete rankings; (3) its gain over gradient boosting grows as supervision gets sparser; (4)
+analyses of pairwise probabilities, pooling, completion and fine-tuning; (5) a corrected table of published results.}
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Label Ranking}
+
+\todo{Reductions: pairwise comparison \cite{hullermeier2008label}, label-wise \cite{cheng2013labelwise};
+instance-based and tree methods \cite{cheng2009decision,cheng2010label}; ensembles
+\cite{aledo2017tackling,zhou2018random,dery2020boostlr,rodrigo2024ensembles,rodrigo2024oblique}; structured prediction
+\cite{korba2018structured,fotakis2022label}; probabilistic models \cite{rodrigo2021mixture}; calibration
+\cite{thies2026calibrated}; partial label ranking \cite{thies2026moreplr}.}
+
+\subsection{Tabular Foundation Models}
+
+\todo{TabPFN and in-context learning on tables \cite{hollmann2025accurate}; fine-tuning.}
+
+\section{Label Ranking with a Tabular Foundation Model}
+\label{sec:method}
+
+\subsection{Reductions}
+
+\todo{RPC with TabPFN: one classifier per pair, Borda aggregation of the win probabilities. Label-wise: one regressor
+per label on its position.}
+
+\subsection{Incomplete Training Rankings}
+
+\todo{Each pair trains on the rows that rank both labels. Pooling all comparisons in one model (the pair as
+$e_i - e_j$) and completing the rankings by cross-fitted imputation are analysed in Section~\ref{sec:analysis}.}
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Datasets}
+
+\todo{The 21 standard datasets from OpenML \cite{vanschoren2014openml}: 16 semi-synthetic and 5 real-world.
+Incomplete rankings: 30\% and 60\% of the training labels removed, as in \cite{cheng2009decision}.}
+
+\subsection{Protocol}
+
+\todo{Five repetitions of 10-fold cross-validation; Kendall's $\tau$ per test row, averaged per fold.}
+
+\subsection{Published Results and Baselines}
+
+\todo{Best published $\tau$ per dataset, from the original papers; transcription errors in an earlier compilation.
+Baselines rerun with their authors' code \cite{scikitlr}; LightGBM \cite{ke2017lightgbm} in the same reductions.}
+
+\subsection{Statistical Tests}
+
+\todo{Friedman's test and Holm's post-hoc test with TabPFN as the control \cite{demsar2006statistical,garcia2008extension};
+method selection fixed in advance.}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Complete Rankings}
+
+\todo{Table: Kendall's $\tau$ per dataset against the best published value; average ranks.}
+
+\subsection{Incomplete Rankings}
+
+\todo{30\% and 60\% removed; average ranks; where label ranking forests remain stronger.}
+
+\subsection{Comparison with Gradient Boosting}
+
+\todo{The same reductions with LightGBM; the margin grows as labels are removed.}
+
+\section{Analysis}
+\label{sec:analysis}
+
+\todo{Pairwise probabilities: Brier score and sub-2 calibration error \cite{thies2026calibrated}. Pooling and
+completion. Fine-tuning against a zero-epoch control. Runtime.}
+
+\section{Limitations}
+\label{sec:limitations}
+
+\todo{Incomplete rankings with 60\% removed; GPU requirement and runtime; benchmark age.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\todo{Conclusion.}
+
+\begin{credits}
+\subsubsection{\discintname}
+The author has no competing interests to declare that are relevant to the content of this article.
+\end{credits}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}
