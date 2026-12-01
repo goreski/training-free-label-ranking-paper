@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & & \multicolumn{2}{c}{Labels removed} & \\
+\cmidrule(lr){3-4}
+Method & Complete & 30\% & 60\% & Beats RPC-TabPFN \\
+\midrule
+RPC-TabPFN & \textbf{0.824} & 0.807 & 0.767 &  \\
+Pooled TabPFN & \textbf{0.824} & 0.808 & 0.778 & 14 of 24 \\
+Completed RPC-TabPFN & -- & \textbf{0.810} & 0.780 & 15 of 24 \\
+Pooled TabPFN, fine-tuned & -- & 0.807 & \textbf{0.781} & 16 of 24 \\
+Pooled TabPFN, zero epochs & -- & 0.808 & 0.780 & 15 of 24 \\
+\midrule
+RPC-LightGBM & 0.792 & 0.774 & 0.721 & 1 of 24 \\
+Pooled LightGBM & 0.784 & 0.765 & 0.715 & 2 of 24 \\
+Completed RPC-LightGBM & -- & 0.770 & 0.719 & 1 of 24 \\
+\bottomrule
+\end{tabular}

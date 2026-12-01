@@ -4,6 +4,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{color}
@@ -25,15 +26,18 @@
 \maketitle
 
 \begin{abstract}
-\todo{Draft.} Label ranking predicts, for each instance, a ranking of a fixed set of labels, and its methods have been
-refined for more than fifteen years on a standard benchmark. We show that a tabular foundation model, TabPFN, used
-without any training or tuning as the base learner of the two classic reductions, pairwise comparison and label-wise
-regression, matches or improves on the best published results. In comparisons with the published methods under their
-own protocol, including label ranking forests, boosting and recent tree ensembles, it achieves the best average rank,
-both with complete rankings and with incomplete training rankings. Its advantage over gradient boosting in the same
-reductions grows as supervision becomes sparser. We also find that its pairwise probabilities have the lowest Brier
-score, that pooling or completing incomplete rankings helps only where pairs are sparse, and that fine-tuning adds
-nothing to in-context learning. Code and a corrected table of published results are available.
+Label ranking predicts, for each instance, a ranking of a fixed set of labels. Its methods have been refined for more
+than fifteen years on a standard benchmark, from pairwise decomposition and instance-based learning to forests,
+boosting and ensembles of distance-based trees. We show that a tabular foundation model, TabPFN, used without any
+training or tuning as the base learner of the two classic reductions, pairwise comparison and label-wise regression,
+ranks ahead of these methods. Compared with the published results under their own protocol, it achieves the best
+average rank in all four Friedman tests of our study, with complete training rankings and with 30\% and 60\% of the
+training labels removed, and it is significantly better than every method reported on all 21 datasets of the
+benchmark. In the same reduction, its advantage over gradient boosting grows as supervision becomes sparser, from 0.026
+in Kendall's $\tau$ with complete rankings to 0.048 with 60\% of the labels removed. \todo{F2 sentence.} Its pairwise
+probabilities have the lowest Brier score, and additions specific to label ranking, such as pooling all comparisons in
+one model, completing incomplete rankings or fine-tuning on the task, add little to its in-context learning. We release
+the code and a table of published results checked against the original papers.
 
 \keywords{Label ranking \and Tabular foundation models \and In-context learning \and Preference learning}
 \end{abstract}
@@ -41,96 +45,332 @@ nothing to in-context learning. Code and a corrected table of published results 
 \section{Introduction}
 \label{sec:intro}
 
-\todo{Label ranking as a task \cite{vembu2010label,hullermeier2008label}; the standard benchmark and its methods
-\cite{cheng2009decision,cheng2010label,zhou2018random,dery2020boostlr,rodrigo2024ensembles}.}
+Label ranking learns a mapping from instances to rankings of a fixed, finite set of labels
+\cite{vembu2010label,hullermeier2008label}. It generalises multi-class classification, where only the top label
+matters, and arises wherever preferences over a fixed set of alternatives depend on the context, from recommending
+algorithms for a new dataset to ranking gene-expression measurements in biology. Since the work of H\"ullermeier et
+al.~\cite{hullermeier2008label} and Cheng et al.~\cite{cheng2009decision}, label ranking methods have been compared on a
+common benchmark of 21 datasets. The field has produced reductions to binary classification and to regression
+\cite{hullermeier2008label,cheng2013labelwise}, instance-based methods built on the Mallows and Plackett--Luce models
+\cite{cheng2009decision,cheng2010label}, label ranking trees and their ensembles
+\cite{cheng2009decision,aledo2017tackling,zhou2018random,rodrigo2024ensembles}, boosting \cite{dery2020boostlr},
+oblique trees \cite{rodrigo2024oblique}, probabilistic graphical models \cite{rodrigo2021mixture} and structured
+prediction \cite{korba2018structured,fotakis2022label}. Progress on the benchmark has been steady but incremental.
 
-\todo{Tabular foundation models and in-context learning \cite{hollmann2025accurate}; none has been applied to label
-ranking.}
+Meanwhile, tabular foundation models have changed supervised learning on small tables. TabPFN
+\cite{hollmann2023tabpfn,hollmann2025accurate} is a transformer pre-trained on millions of synthetic datasets to
+predict the labels of test rows from a training set given in its context. It needs no gradient step and no tuning on
+the task, and it leads current tabular benchmarks \cite{erickson2025tabarena}. Label ranking datasets are small to
+medium tables, and the classic reductions turn a ranking problem into binary classification or regression problems,
+exactly the tasks such models were pre-trained for. Yet, to our knowledge, no tabular foundation model has been
+evaluated for label ranking.
 
-\todo{Contributions: (1) TabPFN as a training-free label ranker; (2) best average rank against the published methods,
-with complete and incomplete rankings; (3) its gain over gradient boosting grows as supervision gets sparser; (4)
-analyses of pairwise probabilities, pooling, completion and fine-tuning; (5) a corrected table of published results.}
+We close this gap with a careful empirical study. We use TabPFN-3.5 \cite{jaeger2026tabpfn35} as the base learner of
+ranking by pairwise comparison (RPC) and of label-wise regression (LW), without changing either, and compare it with
+the published methods on the standard benchmark under their own protocol, both with complete training rankings and
+with 30\% and 60\% of the training labels removed. To separate the contribution of the foundation model from that of
+the reduction, we run the same reduction with gradient boosting (LightGBM \cite{ke2017lightgbm}). The statistical
+tests, the methods that enter them and the claims that may follow were fixed before the experiments were run. Our
+contributions are:
+\begin{itemize}
+\item A training-free label ranker: TabPFN within RPC and LW, without training, tuning or any change specific to
+label ranking.
+\item The best average rank in all four Friedman tests against the published methods, with complete and with
+incomplete training rankings. TabPFN is significantly better than every method reported on all 21 datasets, and than
+most methods in the other tests.
+\item Evidence that the gain comes from the foundation model: in the same reduction, TabPFN beats gradient boosting by
+a margin that grows as labels are removed. \todo{F2: and as training rows are removed.}
+\item Analyses of what does and does not help: TabPFN's pairwise probabilities have the lowest Brier score; pooling all
+comparisons and completing rankings help only where pairs are sparse; fine-tuning on the task adds nothing to
+in-context learning.
+\item A table of published results checked against the original papers, which corrects errors in an earlier
+compilation, and code that reproduces every number in this paper.
+\end{itemize}
 
 \section{Related Work}
 \label{sec:related}
 
 \subsection{Label Ranking}
 
-\todo{Reductions: pairwise comparison \cite{hullermeier2008label}, label-wise \cite{cheng2013labelwise};
-instance-based and tree methods \cite{cheng2009decision,cheng2010label}; ensembles
-\cite{aledo2017tackling,zhou2018random,dery2020boostlr,rodrigo2024ensembles,rodrigo2024oblique}; structured prediction
-\cite{korba2018structured,fotakis2022label}; probabilistic models \cite{rodrigo2021mixture}; calibration
-\cite{thies2026calibrated}; partial label ranking \cite{thies2026moreplr}.}
+Let $\mathcal{L} = \{\lambda_1, \dots, \lambda_K\}$ be a set of labels. A ranking of $\mathcal{L}$ is a permutation
+$\pi$, where $\pi(i)$ is the position of $\lambda_i$ and position 1 is the top. Given training pairs $(x_n, \pi_n)$,
+label ranking learns a function $h$ that maps an instance $x$ to a ranking \cite{vembu2010label}, usually evaluated by
+Kendall's $\tau$ \cite{kendall1938new} between the predicted and the true ranking.
+
+\emph{Reductions} split the problem into standard ones. Ranking by pairwise comparison (RPC) learns one binary
+classifier per pair of labels and ranks the labels by their weighted votes \cite{hullermeier2008label}; label-wise
+methods predict the position of each label \cite{cheng2013labelwise}. \emph{Instance-based} methods aggregate the
+rankings of the nearest neighbours with the Mallows model (IB-Mallows) \cite{cheng2009decision} or the Plackett--Luce
+model (IB-PL) \cite{cheng2010label}. Label ranking trees (LRT) \cite{cheng2009decision} use the same aggregation in
+their leaves, and they are the basis of several \emph{ensembles}: bagged trees \cite{aledo2017tackling}, label ranking
+forests (LR-RF) \cite{zhou2018random} and ensembles of distance-based trees (DLRT) \cite{rodrigo2024ensembles}.
+BoostLR \cite{dery2020boostlr} is a boosting ensemble for label ranking, LROTree \cite{rodrigo2024oblique} uses oblique
+splits, and GMSNB-LR \cite{rodrigo2021mixture} is based on mixtures of probabilistic graphical models. Korba et al.\
+\cite{korba2018structured} treat label ranking as structured prediction with ranking embeddings, and Fotakis et al.\
+\cite{fotakis2022label} as nonparametric regression. Most of these methods can also learn from incomplete training
+rankings \cite{cheng2009decision,cheng2010label,zhou2018random}. Recent work studies the calibration of label rankers
+\cite{thies2026calibrated} and partial label ranking with multi-output regression (MORE-PLR), which also reports label
+ranking results \cite{thies2026moreplr}. Reference implementations of several classic methods are in scikit-lr
+\cite{scikitlr}.
 
 \subsection{Tabular Foundation Models}
 
-\todo{TabPFN and in-context learning on tables \cite{hollmann2025accurate}; fine-tuning.}
+Prior-data fitted networks \cite{muller2022transformers} learn to approximate Bayesian prediction by training a
+transformer on datasets sampled from a prior. TabPFN \cite{hollmann2023tabpfn} applied this idea to small
+classification tables, and TabPFN~v2 \cite{hollmann2025accurate} extended it to regression and to larger datasets;
+TabPFN-3.5 \cite{jaeger2026tabpfn35} is the version we use. TabICL \cite{qu2025tabicl} is a related in-context
+learner for larger tables. Such models now match or beat tuned gradient-boosted trees \cite{erickson2025tabarena},
+long the strongest learners on tabular data \cite{grinsztajn2022why}. Their use beyond plain classification and
+regression is still being explored, and label ranking has not been studied.
 
 \section{Label Ranking with a Tabular Foundation Model}
 \label{sec:method}
 
 \subsection{Reductions}
 
-\todo{RPC with TabPFN: one classifier per pair, Borda aggregation of the win probabilities. Label-wise: one regressor
-per label on its position.}
+\paragraph{Pairwise comparison.} For each pair of labels $i < j$, RPC builds the training set of the instances that
+rank both labels, with target $1$ when $\lambda_i$ is ranked above $\lambda_j$. A binary classifier trained on it
+estimates $P_{ij}(x) = P(\lambda_i \succ \lambda_j \mid x)$, and $P_{ji} = 1 - P_{ij}$. A test instance's labels are
+then ranked by their weighted votes $s_i(x) = \sum_{j \neq i} P_{ij}(x)$ \cite{hullermeier2008label}, with ties broken
+by label index. When a pair's training set is empty, $P_{ij} = 1/2$; when it holds one class only, $P_{ij}$ is that
+constant. With TabPFN as the classifier, each of the $K(K-1)/2$ binary problems is solved in context: its training
+rows are the model's context, and no parameter is updated.
+
+\paragraph{Label-wise regression.} LW fits one regressor per label on its position and ranks the labels by their
+predicted positions \cite{cheng2013labelwise}. It needs $K$ fits instead of $K(K-1)/2$, but it requires complete
+training rankings.
+
+\paragraph{Base learners and the main method.} We use the TabPFN-3.5 classifier and regressor (package
+\texttt{tabpfn} 9.0.0) with their default settings and a fixed seed, without tuning or preprocessing of our own.
+TabPFN's main method is RPC. On the four datasets with more than 10,000 rows it is LW, which needs far fewer fits and
+was as accurate as RPC on the first ten datasets we ran (mean $\tau$ 0.806 against 0.805); this choice was fixed before
+any result on those four datasets.
 
 \subsection{Incomplete Training Rankings}
 
-\todo{Each pair trains on the rows that rank both labels. Pooling all comparisons in one model (the pair as
-$e_i - e_j$) and completing the rankings by cross-fitted imputation are analysed in Section~\ref{sec:analysis}.}
+RPC needs no change for incomplete rankings: each pair learns from the instances that rank both of its labels. When
+each label is missing independently with probability $p$, a pair keeps about $(1-p)^2$ of the rows: 49\% at $p = 0.3$
+and 16\% at $p = 0.6$. Incomplete rankings therefore test learning from few rows, where in-context learning is expected
+to be strongest.
+
+Two alternatives use more of the data, and Section~\ref{sec:analysis} analyses both. \emph{Pooled} pairwise learning
+fits one model on all observed comparisons, with the pair encoded as $e_i - e_j$ among the features, which is the
+Bradley--Terry form \cite{bradley1952rank}. \emph{Completion} first fills in each training ranking: cross-fitted pooled
+probabilities place the missing labels, one at a time, at the position of highest pairwise likelihood among the labels
+already placed, which keeps the observed order; RPC then learns from the completed rankings. We also fine-tune the
+pooled TabPFN on the task's comparisons with the \texttt{tabpfn} package's fine-tuning wrapper (30 epochs, learning
+rate $10^{-5}$, early stopping with patience 8), against a control that runs the same wrapper with zero epochs.
 
 \section{Experimental Setup}
 \label{sec:setup}
 
 \subsection{Datasets}
 
-\todo{The 21 standard datasets from OpenML \cite{vanschoren2014openml}: 16 semi-synthetic and 5 real-world.
-Incomplete rankings: 30\% and 60\% of the training labels removed, as in \cite{cheng2009decision}.}
+We use the 21 datasets of the standard benchmark (Table~\ref{tab:complete}), downloaded from OpenML
+\cite{vanschoren2014openml} in the versions uploaded by the authors of scikit-lr. Sixteen are semi-synthetic
+\cite{cheng2009decision}: classification datasets whose labels are ranked by the class probabilities of a naive Bayes
+classifier, and regression datasets in which some numeric attributes become labels, ranked by their values. Five are
+real-world yeast gene-expression data \cite{hullermeier2008label}. Several papers list the semi-synthetic datasets with
+about 1.8 times as many rows as OpenML; BoostLR's paper \cite{dery2020boostlr} lists the OpenML counts, and scikit-lr's
+implementations reproduce the published results closely on the OpenML data, so we take the data to be the same.
 
 \subsection{Protocol}
 
-\todo{Five repetitions of 10-fold cross-validation; Kendall's $\tau$ per test row, averaged per fold.}
+We follow the benchmark's protocol: five repetitions of 10-fold cross-validation, repetition $r$ with a shuffled split
+seeded by $r$. Kendall's $\tau$ is computed per test instance, averaged per fold and then over the 50 folds. For
+incomplete rankings, in each training fold every label of every training ranking is removed independently with
+probability 0.3 or 0.6, while the test rankings stay complete \cite{cheng2009decision}; the removal seed depends on the
+repetition and the fold, as in scikit-lr's reproductions. These experiments use the 12 small and medium datasets with
+published incomplete-ranking results (Table~\ref{tab:incomplete}); the four large ones are left out for cost, because
+LW cannot learn from incomplete rankings. TabPFN ran on NVIDIA RTX 4090 GPUs, LightGBM on a laptop CPU.
 
 \subsection{Published Results and Baselines}
 
-\todo{Best published $\tau$ per dataset, from the original papers; transcription errors in an earlier compilation.
-Baselines rerun with their authors' code \cite{scikitlr}; LightGBM \cite{ke2017lightgbm} in the same reductions.}
+For each dataset and setting, the reference is the best Kendall's $\tau$ published in eleven papers
+\cite{hullermeier2008label,cheng2009decision,cheng2010label,cheng2013labelwise,zhou2018random,korba2018structured,dery2020boostlr,rodrigo2021mixture,rodrigo2024oblique,rodrigo2024ensembles,thies2026moreplr},
+each compared at its published precision. Where a paper reports several variants of a method, all of them enter this
+maximum, which makes it a demanding reference: no single published method attains it on every dataset. We read every
+value from the original paper. This corrected several errors in an earlier compilation \cite{fotakis2022label}: for
+example, LR-RF's result on vowel is 0.867 \cite{zhou2018random}, not 0.97, and the BoostLR column there repeats RPC's
+results on three yeast datasets. Our table of published results, with the source table of every value, is part of the
+code repository.
+
+Our own baseline is RPC with LightGBM on all 21 datasets, with default settings on complete rankings. With incomplete
+rankings we give it smaller leaves (at least 5 rows), the better of two settings in a preliminary run, which favours the
+baseline.
 
 \subsection{Statistical Tests}
 
-\todo{Friedman's test and Holm's post-hoc test with TabPFN as the control \cite{demsar2006statistical,garcia2008extension};
-method selection fixed in advance.}
+We compare methods by Friedman's test \cite{friedman1937use} with Iman and Davenport's $F$ statistic
+\cite{iman1980approximations}, followed by Holm's procedure \cite{holm1979simple} with TabPFN as the control, at
+$\alpha = 0.05$ \cite{demsar2006statistical,garcia2008extension}. There are four tests: (1)~complete rankings on the
+16 semi-synthetic datasets, with 14 methods; (2)~complete rankings on all 21 datasets, with the six methods reported on
+all of them; (3) and (4)~30\% and 60\% of the labels removed, on the 12 datasets, with 12 methods each. Two rules were
+fixed in advance. A method enters a test only if its paper reports every dataset of the test. Of several variants of
+one method in one paper, the variant with the best mean $\tau$ on the test's datasets enters, that is, the strongest
+competitor. Published values are used as published.
 
 \section{Results}
 \label{sec:results}
 
+\begin{table}[t]
+\centering
+\caption{Kendall's $\tau$ with complete training rankings (mean over 5 $\times$ 10-fold cross-validation). $n$: rows,
+$d$: features, $K$: labels. ``LightGBM'' is RPC with LightGBM; ``Best published'' is the highest value published for
+the dataset, with its method and source. $^\dagger$: TabPFN's main method is LW. The best value per row is in bold.}
+\label{tab:complete}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/complete}
+\end{table}
+
 \subsection{Complete Rankings}
 
-\todo{Table: Kendall's $\tau$ per dataset against the best published value; average ranks.}
+Table~\ref{tab:complete} compares TabPFN with the best published result per dataset. TabPFN reaches or exceeds it on
+18 of the 21 datasets, with a mean margin of $+0.021$. The three exceptions are close: iris (0.980 against LROTree's
+0.985), bodyfat (0.281 against RPC's 0.285) and fried (0.991 against 0.999). The largest gains are on the real-world
+yeast datasets, $+0.029$ to $+0.048$ (mean $+0.041$, against $+0.014$ on the semi-synthetic ones), and on calhousing
+($+0.085$). On these datasets the label ranking is hard and the published values are low (Kendall's $\tau$ between
+0.13 and 0.48), so they leave the most room for a better base learner. For scale, the standard deviation of TabPFN's
+$\tau$ over the 50 folds is 0.021 on average.
+
+\begin{table}[t]
+\centering
+\caption{Average ranks in the four Friedman tests (1 = best). Published methods enter with their best variant per test.
+$^*$: significantly worse than TabPFN (Holm, $\alpha = 0.05$); --: not reported on every dataset of the test.}
+\label{tab:ranks}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/ranks}
+\end{table}
+
+Table~\ref{tab:ranks} gives the rank tests. Friedman's test rejects equal performance in all four tests ($p <
+10^{-15}$). With complete rankings, TabPFN has the best average rank on the 16 semi-synthetic datasets (1.31, against
+4.19 for RPC-LightGBM and 4.44 for the DLRT ensembles, the best published method) and on all 21 datasets (1.10). It is
+significantly better than 11 of the 12 published methods in the first test and than all five other methods in the
+second. In the first test, the differences to RPC-LightGBM ($p = 0.052$) and to the DLRT ensembles ($p = 0.035$,
+above Holm's threshold) are not significant.
+
+\begin{table}[t]
+\centering
+\caption{Kendall's $\tau$ with 30\% and 60\% of the training labels removed (mean over 5 $\times$ 10-fold
+cross-validation). ``LightGBM'' is RPC with LightGBM (leaves of at least 5 rows). Sources of the published values:
+IBLR \cite{cheng2009decision}; LR-RF, bagged LRT, CC, LL and RPC \cite{zhou2018random}; MORE-PLR
+\cite{thies2026moreplr}. The best value per setting and row is in bold.}
+\label{tab:incomplete}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\input{tables/incomplete}
+\end{table}
 
 \subsection{Incomplete Rankings}
 
-\todo{30\% and 60\% removed; average ranks; where label ranking forests remain stronger.}
+With 30\% of the labels removed (Table~\ref{tab:incomplete}), TabPFN reaches or exceeds the best published result on 9
+of the 12 datasets, with a mean margin of $+0.011$. It has the best average rank (1.25, against 3.75 for LR-RF) and is
+significantly better than 8 of the 11 other methods; LR-RF, the DLRT ensembles and RPC-LightGBM are not separated from
+it. With 60\% removed, TabPFN still has the best average rank (1.83, against 3.17 for LR-RF) and is significantly
+better than 7 of the 11, but per dataset it reaches the best published result on only 4 of 12 (mean margin
+$-0.013$). Here LR-RF is ahead on iris, wine, glass, housing and stock, MORE-PLR on vehicle, and the simple CC and LL
+methods on wisconsin and bodyfat. LR-RF is remarkably robust to missing labels: on iris it loses only 0.007 between
+complete rankings and 60\% removed \cite{zhou2018random}. A likely reason for the difference is that RPC trains each
+pair on the 16\% of the rows that rank both of its labels, while LR-RF aggregates all incomplete rankings that reach a
+leaf. Since the reference takes the best of many methods per dataset, while TabPFN is a single method, it still ranks
+first overall.
 
 \subsection{Comparison with Gradient Boosting}
 
-\todo{The same reductions with LightGBM; the margin grows as labels are removed.}
+With LightGBM in RPC, TabPFN wins on 20 of the 21 datasets with complete rankings (the exception is fried, by 0.001,
+where TabPFN uses LW) and on all 12 datasets with 30\% and with 60\% of the labels removed. The mean margin grows as
+labels are removed: $+0.026$ with complete rankings, $+0.036$ at 30\% and $+0.048$ at 60\%. This is the pattern
+expected from in-context learning, whose advantage is largest on small training sets: the sparser the supervision per
+pair, the more TabPFN gains over gradient boosting. RPC-LightGBM itself is a strong baseline; it ranks second in both
+complete-ranking tests. So most of the gain over the published methods is due to the foundation model, not to the
+reduction.
+
+\todo{F2: learning curve, Table~\ref{tab:learning}: fewer training rows.}
 
 \section{Analysis}
 \label{sec:analysis}
 
-\todo{Pairwise probabilities: Brier score and sub-2 calibration error \cite{thies2026calibrated}. Pooling and
-completion. Fine-tuning against a zero-epoch control. Runtime.}
+\subsection{Pairwise Probabilities}
+
+\begin{table}[t]
+\centering
+\caption{Quality of the pairwise probabilities of RPC on 17 datasets (5 $\times$ 10-fold cross-validation): sub-2
+expected calibration error \cite{thies2026calibrated}, with absolute and with Jeffreys discrepancy, the pairwise Brier
+score (lower is better), and sharpness, the mean $|P_{ij} - 1/2|$. ``lowest'': number of datasets on which the method
+is lowest.}
+\label{tab:calibration}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\input{tables/calibration}
+\end{table}
+
+RPC's pairwise probabilities say how sure the model is about each pair, which matters when rankings are used for
+decisions. Table~\ref{tab:calibration} evaluates them with the sub-2 calibration error of Thies et
+al.~\cite{thies2026calibrated}, the mean binary calibration error over the label pairs, and with the pairwise Brier
+score \cite{brier1950verification}. We compare RPC with TabPFN, with LightGBM, and with decision trees calibrated by
+Platt scaling \cite{platt1999probabilistic}, the best-calibrated model in Thies et al.'s study, on the 17 datasets on
+which RPC-TabPFN is the main method. TabPFN has the lowest mean calibration error and the lowest Brier score on every
+dataset. Per dataset, however, the calibrated trees have the lowest calibration error almost as often as TabPFN, and
+more often with Jeffreys discrepancy. Their wins are on the seven noisiest datasets (the five yeast datasets, bodyfat
+and wisconsin), where their probabilities are the closest to $1/2$ of the three methods: calibrated, but
+uninformative. TabPFN's probabilities are thus the best by a proper scoring rule, but not uniformly the best
+calibrated.
+
+\subsection{Pooling, Completion and Fine-Tuning}
+
+\begin{table}[t]
+\centering
+\caption{Mean Kendall's $\tau$ over the 12 datasets of Table~\ref{tab:incomplete} for alternatives to RPC (one 10-fold
+cross-validation, the first repetition). Last column: incomplete-ranking cells (12 datasets $\times$ 2 settings) on
+which the method beats RPC-TabPFN.}
+\label{tab:variants}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/variants}
+\end{table}
+
+RPC discards most of the data when labels are missing. Table~\ref{tab:variants} tests the alternatives of
+Section~\ref{sec:method} on the first repetition of the cross-validation. Pooling all comparisons in one TabPFN gains
+$+0.011$ on average with 60\% of the labels removed and ties with RPC elsewhere. It helps where pairs have few rows
+(bodyfat $+0.069$, vowel $+0.044$, glass $+0.025$ at 60\%) and costs where there are many pairs: on wisconsin, with
+16 labels and 120 pairs, it loses 0.020 to 0.035 in every setting. Completing the training rankings is more robust:
+$+0.012$ at 60\% on average, with gains up to $+0.065$ (bodyfat) and losses of at most 0.010. Neither closes the gap to
+LR-RF on iris, glass and stock, and neither helps LightGBM. Fine-tuning the pooled TabPFN on the task's comparisons
+adds nothing measurable: it beats the zero-epoch control on 8 of 24 cells, and the per-cell differences lie between
+$-0.008$ and $+0.007$. In 87 of the 240 fine-tuning runs, validation never improved on the initial weights, which
+early stopping restored. On these data, in-context learning is hard to improve on with the task's own labels.
+
+\subsection{Runtime}
+
+TabPFN trades training for inference. One 10-fold cross-validation of TabPFN's main method took a median of 324~s
+(59~s to 39~min) on an RTX 4090 shared by three processes, against 7.7~s (0.3 to 68~s) for RPC-LightGBM and seconds to
+minutes for scikit-lr's IBLR, IB-PL and LRT on a laptop CPU. The cost grows with the number of pairs, $K(K-1)/2$, which
+makes LW attractive for many labels and many rows. Since nothing is tuned, this is the full cost of the method.
 
 \section{Limitations}
 \label{sec:limitations}
 
-\todo{Incomplete rankings with 60\% removed; GPU requirement and runtime; benchmark age.}
+With 60\% of the labels removed, label ranking forests remain stronger on several datasets; a reduction that uses
+every observed comparison without diluting the many-pair case, or a foundation model pre-trained on rankings, is a
+natural next step. TabPFN needs a GPU and costs more inference time than tree ensembles, especially with many labels.
+We studied one foundation model; others, such as TabICL \cite{qu2025tabicl}, may behave differently. LightGBM ran with
+default settings, and tuning could narrow its gap, although TabPFN is untuned too. Finally, the benchmark is old and
+mostly semi-synthetic, its rankings derived from classification and regression data; new, natively ranked datasets
+would make the comparison more informative for all methods.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-\todo{Conclusion.}
+A tabular foundation model, used without training or tuning as the base learner of the classic label ranking
+reductions, achieves the best average rank against the methods developed for label ranking over the past fifteen
+years, with complete and with incomplete training rankings. The gain is the foundation model's: in the same reduction,
+it beats gradient boosting by a margin that grows as supervision becomes sparser, and its pairwise probabilities have
+the lowest Brier score. Additions specific to label ranking add little on top of in-context learning. For
+practitioners, RPC with TabPFN is a strong default for label ranking; for the field, these results set a new reference
+point and suggest that the next gains will come from foundation models adapted to rankings. Code and the checked table
+of published results are available at \url{https://github.com/goreski/training-free-label-ranking}.
 
 \begin{credits}
 \subsubsection{\discintname}

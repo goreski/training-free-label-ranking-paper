@@ -1,0 +1,11 @@
+\begin{tabular}{@{}llllllll@{}}
+\toprule
+ & \multicolumn{2}{c}{Sub-2 ECE} & \multicolumn{2}{c}{Sub-2 ECE, Jeffreys} & \multicolumn{2}{c}{Brier score} & Sharpness \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-8}
+Method & mean & lowest & mean & lowest & mean & lowest & mean \\
+\midrule
+RPC-TabPFN & \textbf{0.058} & 8 & \textbf{0.060} & 7 & \textbf{0.108} & 17 & 0.325 \\
+RPC-LightGBM & 0.091 & 2 & 0.143 & 0 & 0.126 & 0 & 0.372 \\
+RPC-DT-Platt & 0.096 & 7 & 0.083 & 10 & 0.152 & 0 & 0.212 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,31 @@
+\begin{tabular}{@{}lrrrllll@{}}
+\toprule
+Dataset & $n$ & $d$ & $K$ & TabPFN & LightGBM & \multicolumn{2}{l}{Best published} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Semi-synthetic}} \\
+authorship & 841 & 70 & 4 & \textbf{0.950} & 0.944 & 0.948 & LROTree~\cite{rodrigo2024oblique} \\
+bodyfat & 252 & 7 & 7 & 0.281 & 0.202 & \textbf{0.285} & RPC~\cite{zhou2018random} \\
+calhousing & 20640 & 4 & 4 & \textbf{0.561}$^\dagger$ & 0.473 & 0.476 & bagged LRT~\cite{zhou2018random} \\
+cpu & 8192 & 6 & 5 & \textbf{0.546} & 0.529 & 0.524 & bagged LRT~\cite{zhou2018random} \\
+elevators & 16599 & 9 & 9 & \textbf{0.825}$^\dagger$ & 0.795 & 0.809 & LROTree~\cite{rodrigo2024oblique} \\
+fried & 40768 & 9 & 5 & 0.991$^\dagger$ & 0.992 & \textbf{0.999} & CC/RPC~\cite{zhou2018random} \\
+glass & 214 & 9 & 6 & \textbf{0.912} & 0.908 & 0.910 & bagged DLRT~\cite{rodrigo2024ensembles} \\
+housing & 506 & 6 & 6 & \textbf{0.853} & 0.828 & 0.832 & BoostLR~\cite{dery2020boostlr} \\
+iris & 150 & 4 & 3 & 0.980 & 0.959 & \textbf{0.985} & LROTree~\cite{rodrigo2024oblique} \\
+pendigits & 10992 & 16 & 10 & \textbf{0.988}$^\dagger$ & 0.983 & 0.976 & MORE-PLR~\cite{thies2026moreplr} \\
+segment & 2310 & 18 & 7 & \textbf{0.984} & 0.981 & 0.976 & MORE-PLR~\cite{thies2026moreplr} \\
+stock & 950 & 5 & 5 & \textbf{0.932} & 0.919 & 0.927 & IBLR~\cite{cheng2009decision} \\
+vehicle & 846 & 18 & 4 & \textbf{0.916} & 0.903 & 0.890 & ridge Kemeny~\cite{korba2018structured} \\
+vowel & 528 & 10 & 11 & \textbf{0.941} & 0.924 & 0.920 & ridge Kemeny~\cite{korba2018structured} \\
+wine & 178 & 13 & 3 & \textbf{0.964} & 0.942 & 0.956 & LRT forest~\cite{rodrigo2024ensembles} \\
+wisconsin & 194 & 16 & 16 & \textbf{0.651} & 0.579 & 0.633 & RPC~\cite{zhou2018random} \\
+\multicolumn{8}{@{}l}{\emph{Real-world}} \\
+cold & 2465 & 24 & 4 & \textbf{0.260} & 0.240 & 0.221 & RPC~\cite{hullermeier2008label} \\
+diau & 2465 & 24 & 7 & \textbf{0.361} & 0.338 & 0.332 & RPC~\cite{hullermeier2008label} \\
+dtt & 2465 & 24 & 4 & \textbf{0.215} & 0.175 & 0.174 & RPC~\cite{hullermeier2008label} \\
+heat & 2465 & 24 & 6 & \textbf{0.171} & 0.149 & 0.125 & RPC~\cite{hullermeier2008label} \\
+spo & 2465 & 24 & 11 & \textbf{0.197} & 0.161 & 0.149 & IBLR~\cite{rodrigo2021mixture,rodrigo2024oblique} \\
+\midrule
+Mean & & & & 0.690 & 0.663 & 0.669 & \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,22 @@
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+ & \multicolumn{3}{c}{30\% removed} & \multicolumn{3}{c}{60\% removed} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Dataset & TabPFN & LightGBM & Best published & TabPFN & LightGBM & Best published \\
+\midrule
+authorship & \textbf{0.944} & 0.919 & 0.932 IBLR & \textbf{0.934} & 0.882 & 0.920 IBLR \\
+bodyfat & 0.261 & 0.181 & \textbf{0.272} RPC & 0.163 & 0.146 & \textbf{0.241} LL \\
+cpu & \textbf{0.541} & 0.517 & 0.517 bagged LRT & \textbf{0.529} & 0.492 & 0.511 LR-RF \\
+glass & 0.881 & 0.864 & \textbf{0.893} MORE-PLR & 0.834 & 0.800 & \textbf{0.867} LR-RF \\
+housing & \textbf{0.829} & 0.785 & 0.789 LR-RF & 0.769 & 0.695 & \textbf{0.776} LR-RF \\
+iris & 0.962 & 0.938 & \textbf{0.964} MORE-PLR & 0.926 & 0.839 & \textbf{0.959} LR-RF \\
+segment & \textbf{0.978} & 0.970 & 0.972 MORE-PLR & \textbf{0.965} & 0.952 & 0.964 MORE-PLR \\
+stock & \textbf{0.924} & 0.900 & 0.922 LR-RF & 0.896 & 0.868 & \textbf{0.912} LR-RF \\
+vehicle & \textbf{0.892} & 0.876 & 0.877 MORE-PLR & 0.857 & 0.833 & \textbf{0.863} MORE-PLR \\
+vowel & \textbf{0.913} & 0.883 & 0.864 MORE-PLR & \textbf{0.834} & 0.800 & 0.822 MORE-PLR \\
+wine & \textbf{0.955} & 0.906 & 0.952 LR-RF & 0.922 & 0.815 & \textbf{0.926} LR-RF \\
+wisconsin & \textbf{0.628} & 0.543 & 0.617 CC & 0.547 & 0.474 & \textbf{0.566} CC \\
+\midrule
+Mean & 0.809 & 0.773 & 0.798 & 0.765 & 0.716 & 0.777 \\
+\bottomrule
+\end{tabular}

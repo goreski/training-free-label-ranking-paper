@@ -1,0 +1,25 @@
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & \multicolumn{2}{c}{Complete} & \multicolumn{2}{c}{Labels removed} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & 16 semi-synth. & 21 datasets & 30\% & 60\% \\
+\midrule
+TabPFN & \textbf{1.31} & \textbf{1.10} & \textbf{1.25} & \textbf{1.83} \\
+RPC-LightGBM & 4.19 & 2.71$^*$ & 4.08 & 5.42 \\
+DLRT ensembles & 4.44 & 3.48$^*$ & 4.75 & 4.50 \\
+BoostLR & 6.44$^*$ & 4.14$^*$ & -- & -- \\
+LROTree & 6.59$^*$ & 4.48$^*$ & 10.67$^*$ & 11.75$^*$ \\
+LR-RF & 7.09$^*$ & -- & 3.75 & 3.17 \\
+bagged LRT & 7.50$^*$ & -- & 5.58$^*$ & 4.33 \\
+IB-PL & 8.28$^*$ & -- & 6.88$^*$ & 7.83$^*$ \\
+IB-Mallows & 8.34$^*$ & -- & 7.75$^*$ & 8.54$^*$ \\
+GMSNB-LR & 9.03$^*$ & 5.10$^*$ & -- & -- \\
+RPC & 9.59$^*$ & -- & 7.29$^*$ & 6.46$^*$ \\
+CC & 9.62$^*$ & -- & 7.58$^*$ & 7.29$^*$ \\
+LRT & 10.69$^*$ & -- & 9.00$^*$ & 9.00$^*$ \\
+LL & 11.88$^*$ & -- & 9.42$^*$ & 7.88$^*$ \\
+\midrule
+$N \times k$ & 16 $\times$ 14 & 21 $\times$ 6 & 12 $\times$ 12 & 12 $\times$ 12 \\
+Friedman $p$ & $<10^{-18}$ & $<10^{-17}$ & $<10^{-16}$ & $<10^{-18}$ \\
+\bottomrule
+\end{tabular}
