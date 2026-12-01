@@ -34,7 +34,8 @@ ranks ahead of these methods. Compared with the published results under their ow
 average rank in all four Friedman tests of our study, with complete training rankings and with 30\% and 60\% of the
 training labels removed, and it is significantly better than every method reported on all 21 datasets of the
 benchmark. In the same reduction, its advantage over gradient boosting grows as supervision becomes sparser, from 0.026
-in Kendall's $\tau$ with complete rankings to 0.048 with 60\% of the labels removed. \todo{F2 sentence.} Its pairwise
+in Kendall's $\tau$ with complete rankings to 0.048 with 60\% of the labels removed, and with a tenth of the training
+rows its lead is about twice as large as with all of them. Its pairwise
 probabilities have the lowest Brier score, and additions specific to label ranking, such as pooling all comparisons in
 one model, completing incomplete rankings or fine-tuning on the task, add little to its in-context learning. We release
 the code and a table of published results checked against the original papers.
@@ -60,7 +61,7 @@ prediction \cite{korba2018structured,fotakis2022label}. Progress on the benchmar
 Meanwhile, tabular foundation models have changed supervised learning on small tables. TabPFN
 \cite{hollmann2023tabpfn,hollmann2025accurate} is a transformer pre-trained on millions of synthetic datasets to
 predict the labels of test rows from a training set given in its context. It needs no gradient step and no tuning on
-the task, and it leads current tabular benchmarks \cite{erickson2025tabarena}. Label ranking datasets are small to
+the task, and it is among the strongest methods on current tabular benchmarks \cite{erickson2025tabarena}. Label ranking datasets are small to
 medium tables, and the classic reductions turn a ranking problem into binary classification or regression problems,
 exactly the tasks such models were pre-trained for. Yet, to our knowledge, no tabular foundation model has been
 evaluated for label ranking.
@@ -79,7 +80,7 @@ label ranking.
 incomplete training rankings. TabPFN is significantly better than every method reported on all 21 datasets, and than
 most methods in the other tests.
 \item Evidence that the gain comes from the foundation model: in the same reduction, TabPFN beats gradient boosting by
-a margin that grows as labels are removed. \todo{F2: and as training rows are removed.}
+a margin that grows as labels or training rows are removed.
 \item Analyses of what does and does not help: TabPFN's pairwise probabilities have the lowest Brier score; pooling all
 comparisons and completing rankings help only where pairs are sparse; fine-tuning on the task adds nothing to
 in-context learning.
@@ -287,7 +288,33 @@ pair, the more TabPFN gains over gradient boosting. RPC-LightGBM itself is a str
 complete-ranking tests. So most of the gain over the published methods is due to the foundation model, not to the
 reduction.
 
-\todo{F2: learning curve, Table~\ref{tab:learning}: fewer training rows.}
+\begin{table}[t]
+\centering
+\caption{Learning curve on the 12 datasets of Table~\ref{tab:incomplete} with complete rankings (one 10-fold
+cross-validation, the first repetition): mean Kendall's $\tau$ of RPC-TabPFN and of the better LightGBM setting per
+dataset and size, their mean margin, and the number of datasets on which TabPFN is ahead.}
+\label{tab:learning}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/learning}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/learning}
+\caption{TabPFN's margin over the better LightGBM setting per dataset (grey) and on average (red), as the share of
+training rows shrinks.}
+\label{fig:learning}
+\end{figure}
+
+Fewer training rows make supervision sparser in another way. On the 12 datasets of Table~\ref{tab:incomplete}, with
+complete rankings, we kept 10\%, 25\% and 50\% of the rows of each training fold (nested subsets; the test folds are
+unchanged) and compared RPC-TabPFN with RPC-LightGBM. For LightGBM we take the better of two settings, default leaves
+and leaves of at least 5 rows, per dataset and size, picked on the test folds, which favours LightGBM; with default
+settings it collapses on the smallest samples (mean $\tau$ 0.500 at 10\%). Table~\ref{tab:learning} and
+Fig.~\ref{fig:learning} show the result. TabPFN's margin grows steadily as rows are removed, from $+0.023$ with all
+rows to $+0.045$ with 10\%, and it is larger at 10\% than with all rows on 11 of the 12 datasets. TabPFN is ahead at
+every size except on bodyfat at 10\%, where it falls 0.019 behind with about 23 training rows for 7 labels.
 
 \section{Analysis}
 \label{sec:analysis}
@@ -366,7 +393,8 @@ would make the comparison more informative for all methods.
 A tabular foundation model, used without training or tuning as the base learner of the classic label ranking
 reductions, achieves the best average rank against the methods developed for label ranking over the past fifteen
 years, with complete and with incomplete training rankings. The gain is the foundation model's: in the same reduction,
-it beats gradient boosting by a margin that grows as supervision becomes sparser, and its pairwise probabilities have
+it beats gradient boosting by a margin that grows as supervision becomes sparser, whether labels or training rows are
+removed, and its pairwise probabilities have
 the lowest Brier score. Additions specific to label ranking add little on top of in-context learning. For
 practitioners, RPC with TabPFN is a strong default for label ranking; for the field, these results set a new reference
 point and suggest that the next gains will come from foundation models adapted to rankings. Code and the checked table
